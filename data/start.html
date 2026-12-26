@@ -14,7 +14,7 @@
 <script>
   // Wartet, bis MultiChat antwortet, und wechselt dann dorthin.
   let query = location.search.replace("?dock", "");
-  if (/^=(stream|viewers)/.test(query)) document.body.className = "stream";
+  if (/^=(stream|viewers|poll)/.test(query)) document.body.className = "stream";
   addEventListener("multichat", (e) => { query = "=" + e.detail.query; }); // in OBS wurde an der Quelle etwas umgestellt
   const de = navigator.language.startsWith("de"), app = "http://localhost:8765/";
   document.getElementById("wait").textContent = de ? "MultiChat startet …" : "Starting MultiChat …";

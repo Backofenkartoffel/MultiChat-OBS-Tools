@@ -23,10 +23,10 @@ Shows [MultiChat](https://github.com/Backofenkartoffel/MultiChat) right inside O
 Add a source with “+” and pick “MultiChat”: the chat appears in your scene with a transparent background. The source's properties let you choose
 
 - which streamer's chat it shows
-- platform icons, time, badges, colored names, subs, donations and raids
+- platform icons, time, badges as text or as the icons of platform and streamer, colored names, subs, donations and raids
 - censoring insults: recognized ones turn into asterisks (it won't catch every one)
-- hiding commands and names, bots for example, and making messages disappear after a while
-- font size, colors, background and shadow
+- hiding commands and names, bots for example, and making messages disappear after 1 to 60 seconds
+- font, size, bold, italic, letter and line spacing, colors, background and shadow
 
 ![The properties of the source: preview, streamer, what to show and what to hide](docs/obs-source.png)
 
@@ -34,13 +34,15 @@ Changes show up right away. Sample messages help you set it up while the chat is
 
 The “MultiChat Viewers” source shows the live viewer count: all platforms together, separately or both, with your own text after it. Twitch only reveals it if you are signed in to Twitch in MultiChat.
 
+The “MultiChat Poll” source shows a poll you started in MultiChat with `/poll`. The bars grow live with the votes from all chats, the result stays for a moment and then fades out. Real Twitch polls are not shown there.
+
 ## Multichat Dockmanager
 
 OBS remembers only one dock arrangement. The “Multichat Dockmanager” menu at the top of OBS saves as many as you like, for example one for streaming and one for recording, and switches between them with two clicks. A layout holds position and size of all docks, not just MultiChat's, which ones are visible, detached docks and the size of the OBS window. The last switch can be undone.
 
 ## Themes for OBS
 
-“MultiChat Dark”, “MultiChat Light” and “MultiChat OLED” are in OBS under Settings, Appearance.
+“MultiChat Dark”, “Light”, “OLED”, “Pixel”, “XP”, “XP Dark”, “Neon”, “Terminal” and “Pastel” are in OBS under Settings, Appearance.
 
 ## Install
 

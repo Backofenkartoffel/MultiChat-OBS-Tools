@@ -23,10 +23,10 @@ Zeigt [MultiChat](https://github.com/Backofenkartoffel/MultiChat) direkt in OBS 
 Füge mit „+“ eine Quelle hinzu und wähle „MultiChat“: Der Chat erscheint durchsichtig in deiner Szene. In den Eigenschaften der Quelle stellst du ein:
 
 - von welchem Streamer der Chat kommt
-- Plattform-Zeichen, Uhrzeit, Abzeichen, farbige Namen, Subs, Spenden und Raids
+- Plattform-Zeichen, Uhrzeit, Abzeichen als Text oder als Symbole von Plattform und Streamer, farbige Namen, Subs, Spenden und Raids
 - Beleidigungen zensieren: Erkannte werden zu Sternchen (es wird nicht jede erkannt)
-- Befehle und Namen ausblenden, zum Beispiel Bots, und Nachrichten nach einer Weile verschwinden lassen
-- Schriftgröße, Farben, Hintergrund und Schatten
+- Befehle und Namen ausblenden, zum Beispiel Bots, und Nachrichten nach 1 bis 60 Sekunden verschwinden lassen
+- Schriftart, Größe, fett, kursiv, Zeichen- und Zeilenabstand, Farben, Hintergrund und Schatten
 
 ![Die Eigenschaften der Quelle: Vorschau, Streamer, was angezeigt und was ausgeblendet wird](docs/de/obs-quelle.png)
 
@@ -34,13 +34,15 @@ Füge mit „+“ eine Quelle hinzu und wähle „MultiChat“: Der Chat erschei
 
 Die Quelle „MultiChat Zuschauer“ zeigt, wie viele gerade zusehen: alle Plattformen zusammen, einzeln oder beides, mit eigenem Text dahinter. Twitch verrät das nur, wenn du in MultiChat bei Twitch angemeldet bist.
 
+Die Quelle „MultiChat Umfrage“ zeigt eine Umfrage, die du in MultiChat mit `/poll` gestartet hast. Die Balken wachsen live mit den Stimmen aus allen Chats, das Ergebnis bleibt kurz stehen und blendet dann aus. Echte Twitch-Umfragen erscheinen dort nicht.
+
 ## Multichat Dockmanager
 
 OBS merkt sich nur eine Anordnung der Docks. Das Menü „Multichat Dockmanager“ oben in OBS speichert beliebig viele, zum Beispiel eine für den Stream und eine für Aufnahmen, und wechselt mit zwei Klicks zwischen ihnen. Zu einem Layout gehören Lage und Größe aller Docks, nicht nur der von MultiChat, welche sichtbar sind, abgekoppelte Docks und die Größe des OBS-Fensters. Der letzte Wechsel lässt sich rückgängig machen.
 
 ## Designs für OBS
 
-„MultiChat Dark“, „MultiChat Light“ und „MultiChat OLED“ stehen in OBS unter Einstellungen, Erscheinungsbild.
+„MultiChat Dark“, „Light“, „OLED“, „Pixel“, „XP“, „XP Dark“, „Neon“, „Terminal“ und „Pastel“ stehen in OBS unter Einstellungen, Erscheinungsbild.
 
 ## Installieren
 

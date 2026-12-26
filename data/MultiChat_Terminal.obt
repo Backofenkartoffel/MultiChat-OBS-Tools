@@ -1,0 +1,49 @@
+@OBSThemeMeta {
+    name: 'MultiChat Terminal';
+    id: 'io.github.backofenkartoffell.MultiChat.Terminal';
+    extends: 'com.obsproject.Yami';
+    author: 'Backofenkartoffel';
+    dark: 'true';
+}
+
+@OBSThemeVars {
+    --grey1: #3fa85a;
+    --grey2: #2b7a3d;
+    --grey3: #1f5c2a;
+    --grey4: #0f2412;
+    --grey5: #0c1c0e;
+    --grey6: #081008;
+    --grey7: #050805;
+    --grey8: #030503;
+    --primary: #1c6b2e;
+    --primary_light: #238a3a;
+    --primary_lighter: #58f07a;
+    --primary_dark: #154f22;
+    --primary_darker: #0f3a18;
+    --text: #58f07a;
+    --text_light: #4fd96e;
+    --text_muted: #3fa85a;
+    --text_inactive: #58f07a;
+    --border_color: #1f5c2a;
+    --input_border: #1f5c2a;
+    --input_border_hover: var(--grey1);
+    --input_border_focus: var(--primary_lighter);
+    --bg_preview: #122015;
+    --border_radius: 0px;
+    --border_radius_small: 0px;
+    --border_radius_large: 0px;
+    --list_item_bg_selected: var(--primary);
+    --list_item_bg_hover: var(--grey4);
+    --button_border: #1f5c2a;
+    --button_border_hover: var(--primary_lighter);
+    --button_border_focus: var(--primary_lighter);
+    --tab_border_hover: var(--primary_lighter);
+    --scrollbar_border: var(--grey3);
+    --palette_link: var(--primary_lighter);
+    --palette_linkVisited: var(--primary_lighter);
+    --scrollbar_handle: #1f5c2a;
+}
+
+QWidget { font-family: 'Cascadia Mono', Consolas, monospace; }
+
+QDockWidget::title { background-color: #0f2412; }

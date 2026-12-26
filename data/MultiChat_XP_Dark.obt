@@ -1,0 +1,59 @@
+@OBSThemeMeta {
+    name: 'MultiChat XP Dark';
+    id: 'io.github.backofenkartoffell.MultiChat.XPDark';
+    extends: 'com.obsproject.Yami';
+    author: 'Backofenkartoffel';
+    dark: 'true';
+}
+
+@OBSThemeVars {
+    --grey1: #6f86b8;
+    --grey2: #565b67;
+    --grey3: #474b55;
+    --grey4: #3b3e46;
+    --grey5: #33363d;
+    --grey6: #2d2f35;
+    --grey7: #1d1e22;
+    --grey8: #141518;
+    --primary: #2a58b8;
+    --primary_light: #3568d4;
+    --primary_lighter: #6d9bff;
+    --primary_dark: #214795;
+    --primary_darker: #183570;
+    --text: #f0f0ee;
+    --text_light: #d8dade;
+    --text_muted: #b0b4bf;
+    --text_inactive: #f0f0ee;
+    --border_color: #4d515c;
+    --input_border: #5b6f94;
+    --input_border_hover: var(--grey1);
+    --input_border_focus: var(--primary_lighter);
+    --bg_preview: #24386f;
+    --border_radius: 3px;
+    --border_radius_small: 3px;
+    --border_radius_large: 3px;
+    --list_item_bg_selected: var(--primary);
+    --list_item_bg_hover: var(--grey4);
+    --button_border: #6f86b8;
+    --button_border_hover: var(--primary_lighter);
+    --button_border_focus: var(--primary_lighter);
+    --tab_border_hover: var(--primary_lighter);
+    --scrollbar_border: var(--grey3);
+    --palette_link: var(--primary_lighter);
+    --palette_linkVisited: var(--primary_lighter);
+}
+
+QWidget { font-family: Tahoma, 'Segoe UI', sans-serif; }
+
+QMenuBar::item:selected, QMenu::item:selected { background: #316ac5; color: #ffffff; }
+
+QDockWidget::title { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #0997ff, stop:0.1 #0053ee, stop:0.6 #0062f5, stop:0.92 #0066ff, stop:1 #003dd7); }
+
+QPushButton { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #4b4f59, stop:0.86 #383b43, stop:1 #2b2d33); }
+QPushButton:hover { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #6b5a2f, stop:0.86 #54461f, stop:1 #6e5a24); }
+QPushButton:pressed, QPushButton:checked { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #24262b, stop:1 #33363d); }
+
+#streamButton, #recordButton { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #3c8d3c, stop:0.5 #2a6f2a, stop:1 #357f35); border-color: #1f5c1f; }
+#streamButton.state-active, #recordButton.state-active { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #c2502a, stop:0.5 #9c3a18, stop:1 #ad4520); border-color: #6b210a; }
+
+QComboBox, QLineEdit, QTextEdit, QPlainTextEdit, QSpinBox, QDoubleSpinBox, QDateTimeEdit { border: 1px solid var(--input_border); }

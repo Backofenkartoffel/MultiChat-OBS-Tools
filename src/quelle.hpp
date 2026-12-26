@@ -1,8 +1,9 @@
-// Quellen "MultiChat" (Chat) und "MultiChat Zuschauer": durchsichtig fuer den Stream. Alles wird im Eigenschaften-Fenster von OBS eingestellt.
+// Quellen "MultiChat" (Chat), "MultiChat Zuschauer" und "MultiChat Umfrage": durchsichtig fuer den Stream. Alles wird im Eigenschaften-Fenster von OBS eingestellt.
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
 // Innen steckt eine gewoehnliche Browser-Quelle von OBS, die nur dieser Quelle gehoert. Wird von plugin.cpp eingebunden.
 #pragma once
+#include <set>
 #include <string>
 #include <vector>
 
@@ -45,7 +46,7 @@ struct Functions {
 	bool ok = true;
 	template<typename T> void get(T &to, const char *name)
 	{
-		to = find<T>(L"obs.dll", name);
+		to = ::find<T>(L"obs.dll", name);
 		if (!to && ok) {
 			ok = false;
 			log((std::string("Quelle nicht moeglich, es fehlt ") + name).c_str());
@@ -72,6 +73,10 @@ struct Functions {
 	bool (*has_value)(void *, const char *);
 	void (*set_string)(void *, const char *, const char *);
 	void (*set_int)(void *, const char *, long long);
+	void (*set_bool)(void *, const char *, bool);
+	void *(*find)(void *, const char *);
+	void (*set_visible)(void *, bool);
+	void (*on_change)(void *, bool (*)(void *props, void *property, void *settings));
 	void (*default_int)(void *, const char *, long long);
 	void (*default_bool)(void *, const char *, bool);
 	void (*default_string)(void *, const char *, const char *);
@@ -115,6 +120,10 @@ struct Functions {
 		get(has_value, "obs_data_has_user_value");
 		get(set_string, "obs_data_set_string");
 		get(set_int, "obs_data_set_int");
+		get(set_bool, "obs_data_set_bool");
+		get(find, "obs_properties_get");
+		get(set_visible, "obs_property_set_visible");
+		get(on_change, "obs_property_set_modified_callback");
 		get(default_int, "obs_data_set_default_int");
 		get(default_bool, "obs_data_set_default_bool");
 		get(default_string, "obs_data_set_default_string");
@@ -141,7 +150,7 @@ static bool german;
 
 struct Source {
 	void *self;
-	bool counter; // Zuschauerzahl statt Chat
+	int kind; // Nummer in FIELDS
 	void *browser = nullptr;
 	uint32_t width = 0, height = 0;
 	std::string query;
@@ -191,8 +200,12 @@ struct Fields {
 	std::vector<const char *> switches, numbers, texts;
 };
 static const Fields FIELDS[] = {
-	{"stream", {"icons", "time", "badges", "names", "events", "anim", "insults", "commands", "outline", "demo"}, {"size", "opacity", "fade"}, {"streamer", "users"}},
-	{"viewers", {"icons", "short", "idle", "outline", "demo", "twitch", "kick", "youtube", "tiktok"}, {"size", "opacity"}, {"streamer", "mode", "word", "align"}},
+	{"stream", {"icons", "time", "badges", "names", "events", "anim", "insults", "commands", "outline", "demo", "bold", "italic", "underline", "upper"},
+	 {"size", "opacity", "fade", "letters", "lines", "gap"}, {"streamer", "users", "badgelook", "font"}},
+	{"viewers", {"icons", "short", "idle", "outline", "demo", "twitch", "kick", "youtube", "tiktok", "bold", "italic", "underline", "upper"},
+	 {"size", "opacity", "letters"}, {"streamer", "mode", "word", "align", "font"}},
+	{"poll", {"numbers", "percent", "votes", "clock", "hint", "anim", "outline", "demo", "bold", "italic", "underline", "upper"},
+	 {"size", "opacity", "letters", "hold"}, {"streamer", "align", "font"}},
 };
 
 static std::string encoded(const char *text)
@@ -211,9 +224,11 @@ static std::string query_of(const Fields &f, void *settings)
 	std::string q = f.view;
 	for (const char *name : f.switches)
 		q += std::string("&") + name + "=" + (o.get_bool(settings, name) ? "1" : "0");
-	for (const char *name : f.numbers)
-		q += std::string("&") + name + "=" + std::to_string(o.get_int(settings, name));
-	q += "&color=" + color(o.get_int(settings, "color")) + "&back=" + color(o.get_int(settings, "back")) ;
+	for (const char *name : f.numbers) {
+		bool off = !strcmp(name, "fade") && !o.get_bool(settings, "fading");
+		q += std::string("&") + name + "=" + std::to_string(off ? 0 : o.get_int(settings, name));
+	}
+	q += "&color=" + color(o.get_int(settings, "color")) + "&back=" + color(o.get_int(settings, "back")) + "&bar=" + color(o.get_int(settings, "bar")) ;
 	for (const char *name : f.texts)
 		q += std::string("&") + name + "=" + encoded(o.get_string(settings, name));
 	return q;
@@ -223,7 +238,7 @@ static void update(void *data, void *settings)
 {
 	Source *s = static_cast<Source *>(data);
 	uint32_t w = (uint32_t)o.get_int(settings, "width"), h = (uint32_t)o.get_int(settings, "height");
-	std::string query = query_of(FIELDS[s->counter], settings);
+	std::string query = query_of(FIELDS[s->kind], settings);
 	if (!s->browser) {
 		void *b = o.data_create();
 		o.set_string(b, "url", (start_url() + "?dock=" + query).c_str());
@@ -258,7 +273,9 @@ static void update(void *data, void *settings)
 	s->query = query;
 }
 
-static void *create(void *settings, void *source, bool counter)
+enum Kind { CHAT, COUNTER, BALLOT };
+
+static void *create(void *settings, void *source, int kind)
 {
 	// Neu angelegt: den Streamer nehmen, der in MultiChat gerade offen ist. Danach bleibt es bei ihm, sonst zeigte
 	// der Stream einen fremden Chat, sobald man in MultiChat umschaltet.
@@ -271,7 +288,13 @@ static void *create(void *settings, void *source, bool counter)
 			o.data_release(st);
 		}
 	}
-	Source *s = new Source{source, counter};
+	// Bis 1.2.1 gab es nur die Zahl, 0 hiess nie
+	if (kind == CHAT && !o.has_value(settings, "fading") && o.has_value(settings, "fade")) {
+		long long old = o.get_int(settings, "fade");
+		o.set_bool(settings, "fading", old > 0);
+		o.set_int(settings, "fade", old < 1 ? 10 : old > 60 ? 60 : old);
+	}
+	Source *s = new Source{source, kind};
 	update(s, settings);
 	return s;
 }
@@ -290,6 +313,9 @@ static void chat_defaults(void *settings)
 {
 	for (const char *name : {"icons", "badges", "names", "events", "anim", "insults", "outline"})
 		o.default_bool(settings, name, true);
+	o.default_string(settings, "badgelook", "text");
+	o.default_int(settings, "lines", 140);
+	o.default_int(settings, "fade", 10);
 	o.default_int(settings, "width", 450);
 	o.default_int(settings, "height", 700);
 	o.default_int(settings, "size", 24);
@@ -299,7 +325,7 @@ static void chat_defaults(void *settings)
 
 static void counter_defaults(void *settings)
 {
-	for (const char *name : {"icons", "outline", "twitch", "kick", "youtube", "tiktok"})
+	for (const char *name : {"icons", "outline", "bold", "twitch", "kick", "youtube", "tiktok"})
 		o.default_bool(settings, name, true);
 	o.default_int(settings, "width", 600);
 	o.default_int(settings, "height", 90);
@@ -309,6 +335,21 @@ static void counter_defaults(void *settings)
 	o.default_string(settings, "mode", "sum");
 	o.default_string(settings, "align", "left");
 	o.default_string(settings, "word", t("Zuschauer", "viewers"));
+}
+
+static void ballot_defaults(void *settings)
+{
+	for (const char *name : {"numbers", "percent", "votes", "clock", "hint", "anim", "outline", "bold"})
+		o.default_bool(settings, name, true);
+	o.default_int(settings, "width", 620);
+	o.default_int(settings, "height", 420);
+	o.default_int(settings, "size", 28);
+	o.default_int(settings, "hold", 15);
+	o.default_int(settings, "opacity", 65);
+	o.default_int(settings, "color", 0xffffffff);
+	o.default_int(settings, "back", 0xff241e1b);
+	o.default_int(settings, "bar", 0xffff70a9); // ABGR, das Lila von MultiChat
+	o.default_string(settings, "align", "top");
 }
 
 static void add_streamers(void *p)
@@ -327,9 +368,50 @@ static void add_streamers(void *p)
 		o.data_release(st);
 }
 
+// Alle installierten Schriften, nach Namen sortiert
+static int CALLBACK take_font(const LOGFONTW *f, const TEXTMETRICW *, DWORD, LPARAM p)
+{
+	if (f->lfFaceName[0] != L'@') // gedrehte Fassungen fuer senkrechten Text
+		reinterpret_cast<std::set<std::wstring> *>(p)->insert(f->lfFaceName);
+	return 1;
+}
+
+static void add_fonts(void *look)
+{
+	void *list = o.add_list(look, "font", t("Schriftart", "Font"), 2, 3);
+	o.list_add(list, t("Standard (Segoe UI)", "Default (Segoe UI)"), "");
+	std::set<std::wstring> names;
+	LOGFONTW any = {};
+	any.lfCharSet = DEFAULT_CHARSET;
+	HDC screen = GetDC(nullptr);
+	EnumFontFamiliesExW(screen, &any, take_font, reinterpret_cast<LPARAM>(&names), 0);
+	ReleaseDC(nullptr, screen);
+	for (const std::wstring &w : names) {
+		char name[LF_FACESIZE * 3 + 1];
+		if (WideCharToMultiByte(CP_UTF8, 0, w.c_str(), -1, name, sizeof(name), nullptr, nullptr))
+			o.list_add(list, name, name);
+	}
+}
+
+static void add_font_group(void *p, bool chat)
+{
+	void *font = o.props();
+	add_fonts(font);
+	o.suffix(o.add_slider(font, "size", t("Größe", "Size"), 10, 200, 1), " px");
+	o.add_bool(font, "bold", t("Fett", "Bold"));
+	o.add_bool(font, "italic", t("Kursiv", "Italic"));
+	o.add_bool(font, "underline", t("Unterstrichen", "Underlined"));
+	o.add_bool(font, "upper", t("Nur Großbuchstaben", "Uppercase only"));
+	o.suffix(o.add_slider(font, "letters", t("Zeichenabstand", "Letter spacing"), -5, 30, 1), " px");
+	if (chat) {
+		o.suffix(o.add_slider(font, "lines", t("Zeilenabstand", "Line spacing"), 90, 300, 5), " %");
+		o.suffix(o.add_slider(font, "gap", t("Abstand zwischen Nachrichten", "Space between messages"), 0, 80, 1), " px");
+	}
+	o.add_group(p, "g_font", t("Schrift", "Font"), 1, font);
+}
+
 static void add_look(void *look)
 {
-	o.suffix(o.add_slider(look, "size", t("Schriftgröße", "Font size"), 10, 200, 1), " px");
 	o.add_color(look, "color", t("Textfarbe", "Text color"));
 	o.add_bool(look, "outline", t("Schatten um den Text", "Shadow around the text"));
 	o.add_color(look, "back", t("Hintergrund", "Background"));
@@ -362,6 +444,7 @@ static void *counter_properties(void *)
 	o.add_bool(show, "short", t("Ab 10.000 kürzen (12.3k)", "Shorten from 10,000 (12.3k)"));
 	o.add_bool(show, "idle", t("Auch zeigen, wenn niemand live ist", "Also show when nobody is live"));
 	o.add_group(p, "g_show", t("Anzeigen", "Show"), 1, show);
+	add_font_group(p, false);
 	void *look = o.props();
 	add_look(look);
 	void *align = o.add_list(look, "align", t("Ausrichtung", "Alignment"), 2, 3);
@@ -375,6 +458,35 @@ static void *counter_properties(void *)
 	return p;
 }
 
+static void *ballot_properties(void *)
+{
+	void *p = o.props();
+	add_streamers(p);
+	void *show = o.props();
+	o.add_bool(show, "numbers", t("Nummern vor den Antworten", "Numbers before the answers"));
+	o.add_bool(show, "percent", t("Prozent", "Percent"));
+	o.add_bool(show, "votes", t("Zahl der Stimmen", "Number of votes"));
+	o.add_bool(show, "clock", t("Restzeit", "Time left"));
+	o.add_bool(show, "hint", t("Hinweis „Schreib die Nummer in den Chat!“", "Hint “Type the number in chat!”"));
+	o.suffix(o.add_slider(show, "hold", t("Ergebnis stehen lassen", "Keep the result for"), 0, 120, 1), t(" Sek.", " sec."));
+	o.add_group(p, "g_show", t("Anzeigen", "Show"), 1, show);
+	add_font_group(p, false);
+	void *look = o.props();
+	add_look(look);
+	o.add_color(look, "bar", t("Farbe der Balken", "Color of the bars"));
+	o.add_bool(look, "anim", t("Balken wachsen weich", "Bars grow smoothly"));
+	void *align = o.add_list(look, "align", t("Ausrichtung", "Alignment"), 2, 3);
+	o.list_add(align, t("Oben", "Top"), "top");
+	o.list_add(align, t("Mitte", "Center"), "center");
+	o.list_add(align, t("Unten", "Bottom"), "bottom");
+	o.add_group(p, "g_look", t("Aussehen", "Look"), 1, look);
+	add_size(p);
+	o.hint(o.add_bool(p, "demo", t("Beispiel-Umfrage zeigen", "Show a sample poll")),
+	       t("Zum Einrichten. Vor dem Stream wieder ausschalten. Umfragen startest du in MultiChat mit /poll.",
+		 "For setting things up. Turn it off before you stream. Start polls in MultiChat with /poll."));
+	return p;
+}
+
 static void *chat_properties(void *)
 {
 	void *p = o.props();
@@ -383,6 +495,9 @@ static void *chat_properties(void *)
 	o.add_bool(show, "icons", t("Plattform-Zeichen", "Platform icons"));
 	o.add_bool(show, "time", t("Uhrzeit", "Time"));
 	o.add_bool(show, "badges", t("Abzeichen (Mod, Sub …)", "Badges (mod, sub …)"));
+	void *look_of = o.add_list(show, "badgelook", t("Abzeichen zeigen", "Show badges"), 2, 3);
+	o.list_add(look_of, t("Als Text", "As text"), "text");
+	o.list_add(look_of, t("Als Symbole (Plattform und Streamer)", "As icons (platform and streamer)"), "icons");
 	o.add_bool(show, "names", t("Namen in Farbe", "Colored names"));
 	o.add_bool(show, "events", t("Subs, Spenden und Raids", "Subs, donations and raids"));
 	o.hint(o.add_bool(show, "insults", t("Beleidigungen zensieren (***)", "Censor insults (***)")),
@@ -395,10 +510,15 @@ static void *chat_properties(void *)
 	o.hint(o.add_text(hide, "users", t("Namen, z. B. Bots", "Names, e.g. bots"), 0),
 	       t("Mit Komma trennen, zum Beispiel: Nightbot, StreamElements. Gilt nur für den Stream, in MultiChat bleiben sie zu sehen.",
 		 "Separate with commas, for example: Nightbot, StreamElements. Applies to the stream only, MultiChat still shows them."));
-	void *fade = o.add_int(hide, "fade", t("Nachrichten nach (0 = nie)", "Messages after (0 = never)"), 0, 3600, 5);
-	o.suffix(fade, " s");
+	void *fading = o.add_bool(hide, "fading", t("Nachrichten nach einiger Zeit ausblenden", "Hide messages after a while"));
+	o.suffix(o.add_slider(hide, "fade", t("Ausblenden nach", "Hide after"), 1, 60, 1), t(" Sek.", " sec."));
+	o.on_change(fading, [](void *props, void *, void *settings) { // Regler nur zeigen, wenn er etwas bewirkt
+		o.set_visible(o.find(props, "fade"), o.get_bool(settings, "fading"));
+		return true;
+	});
 	o.add_group(p, "g_hide", t("Ausblenden", "Hide"), 1, hide);
 
+	add_font_group(p, true);
 	void *look = o.props();
 	add_look(look);
 	o.add_bool(look, "anim", t("Neue Nachrichten gleiten herein", "New messages slide in"));
@@ -422,7 +542,7 @@ static void add()
 	info.type = 0;                              // Eingabe
 	info.output_flags = 1 | 1 << 3 | 1 << 15;   // Bild, zeichnet selbst, sRGB
 	info.get_name = [](void *) { return "MultiChat"; };
-	info.create = [](void *settings, void *source) { return create(settings, source, false); };
+	info.create = [](void *settings, void *source) { return create(settings, source, CHAT); };
 	info.destroy = destroy;
 	info.get_width = [](void *s) { return static_cast<Source *>(s)->width; };
 	info.get_height = [](void *s) { return static_cast<Source *>(s)->height; };
@@ -444,11 +564,20 @@ static void add()
 	static Info count = info;
 	count.id = "multichat_viewers";
 	count.get_name = [](void *) { return t("MultiChat Zuschauer", "MultiChat Viewers"); };
-	count.create = [](void *settings, void *source) { return create(settings, source, true); };
+	count.create = [](void *settings, void *source) { return create(settings, source, COUNTER); };
 	count.get_defaults = counter_defaults;
 	count.get_properties = counter_properties;
 	count.icon_type = 10; // Text
 	o.reg(&count, sizeof(count));
+
+	static Info ballot = info;
+	ballot.id = "multichat_poll";
+	ballot.get_name = [](void *) { return t("MultiChat Umfrage", "MultiChat Poll"); };
+	ballot.create = [](void *settings, void *source) { return create(settings, source, BALLOT); };
+	ballot.get_defaults = ballot_defaults;
+	ballot.get_properties = ballot_properties;
+	ballot.icon_type = 10;
+	o.reg(&ballot, sizeof(ballot));
 }
 
 } // namespace quelle

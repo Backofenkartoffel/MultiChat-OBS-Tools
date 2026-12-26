@@ -428,11 +428,31 @@ static void wait_for_old_obs()
 	}
 }
 
+// Schrift fuer das Design "MultiChat Pixel". Sie gilt nur in OBS und wird nicht in Windows installiert.
+static void add_pixel_font()
+{
+	auto add = find<int (*)(const dockmanager::Raw *)>(L"Qt6Gui.dll", "?addApplicationFont@QFontDatabase@@SAHAEBVQString@@@Z");
+	auto text = find<dockmanager::Raw *(*)(dockmanager::Raw *, const char *, ptrdiff_t)>(L"Qt6Core.dll", "?fromUtf8@QString@@SA?AV1@PEBD_J@Z");
+	auto free_text = find<void (*)(dockmanager::Raw *)>(L"Qt6Core.dll", "??1QString@@QEAA@XZ");
+	std::wstring path = folder(3) + L"\\data\\pixel.ttf";
+	if (GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES)
+		path = folder(3) + L"\\data\\obs-plugins\\multichat-obs\\pixel.ttf";
+	char utf8[MAX_PATH * 8];
+	if (!add || !text || !free_text || !WideCharToMultiByte(CP_UTF8, 0, path.c_str(), -1, utf8, sizeof(utf8), nullptr, nullptr))
+		return;
+	dockmanager::Raw name;
+	text(&name, utf8, (ptrdiff_t)strlen(utf8));
+	if (add(&name) < 0)
+		log("Pixel-Schrift nicht geladen");
+	free_text(&name);
+}
+
 EXPORT bool obs_module_load(void)
 {
 	log(VERSION);
 	wait_for_old_obs();
 	quelle::add();
+	add_pixel_font();
 	return true;
 }
 
